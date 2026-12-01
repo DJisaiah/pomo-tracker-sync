@@ -218,6 +218,8 @@ func TestRegister(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if tt.stubErr != nil {
 				sa.queries = &testutil.StubUserStore{ErrResult: tt.stubErr}
+			} else {
+				sa.queries = &testutil.StubUserStore{}
 			}
 			req := httptest.NewRequest(tt.requestType, "/", strings.NewReader(tt.payload))
 			req.Header = tt.header

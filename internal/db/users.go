@@ -52,19 +52,16 @@ func (q *Queries) exists(u string) error {
 func (q *Queries) FetchCryptByEmail(lc *LoginConfig, eBI []byte) (AuthCrypt, error) {
 	qry := `
 	SELECT
-	u.user_uuid,
-	u.username,
-	u.encrypted_email,
-	u.password_hash,
-	u.password_salt,
-	u.student,
-	u.left_handed,
-	s.token_hash,
-	s.expires_at
-	FROM users u
-	JOIN sessions s ON s.user_uuid = u.user_uuid
-	WHERE u.email_blind_index = $1
-	ORDER BY u.id
+	user_uuid,
+	username,
+	encrypted_email,
+	password_hash,
+	password_salt,
+	student,
+	left_handed,
+	FROM users
+	WHERE email_blind_index = $1
+	ORDER BY id
 	LIMIT 1;
 	`
 	pr, err := q.pool.Query(
@@ -89,19 +86,15 @@ func (q *Queries) FetchCryptByEmail(lc *LoginConfig, eBI []byte) (AuthCrypt, err
 func (q *Queries) FetchCryptByUsername(lc *LoginConfig) (AuthCrypt, error) {
 	qry := `
 		SELECT
-		u.user_uuid,
-		u.username,
-		u.encrypted_email,
-		u.password_hash,
-		u.password_salt,
-		u.student,
-		u.left_handed,
-		s.token_hash,
-		s.expires_at
-		FROM users u
-		JOIN sessions s ON s.user_uuid = u.user_uuid
-		WHERE u.username = $1
-		ORDER BY u.id
+		user_uuid,
+		encrypted_email,
+		password_hash,
+		password_salt,
+		student,
+		left_handed
+		FROM users
+		WHERE username = $1
+		ORDER BY id
 		LIMIT 1;
 		`
 	pr, err := q.pool.Query(

@@ -53,7 +53,7 @@ func GetDBInstance() (DBInstance, error) {
 func (si *DBInstance) ClearTables() error {
 	qry := `
 	TRUNCATE TABLE
-		users
+		users,
 		sessions
 	`
 

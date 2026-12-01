@@ -65,8 +65,8 @@ func TestfetchCryptByUsername(t *testing.T, dbI *testutil.DBInstance, dc *testut
 		'freakbob',
 		'\xde4273d8e8eacaf57509235643ff7e36e77e34de06bb311d60ab13cb146ec4a0efcc07607f5aa5dc',
 		'\x7e5f7f3363d5fa8c8b44c54572023ca20cbeac5b7e991450effbda9f8edbc8f4',
-		'\x19$m=65536,t=3,p=1$gtOQuXe3sEo+ZSQUqzfiKw$Y05p3zSlbeqD6B1oBMTU2UF3kpZJ5f/bxdpD43phFsk',
-		'82d390b977b7b04a3e652414ab37e22b',
+		'\x4c21fccc47a1fc63a0bcd82d3861c5dba175e1ab23c952b0b80a542e9c31eea1',
+		'\x82d390b977b7b04a3e652414ab37e22b',
 		true,
 		false
 	)

@@ -5,7 +5,6 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hmac"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"hash"
@@ -14,6 +13,12 @@ import (
 	"github.com/DJisaiah/pomotracker-sync/internal/db"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/argon2"
+)
+
+const (
+	aesgcmNonceSize = 12
+	aesgcmAuthTag   = 16
+	minBlobSize     = aesgcmNonceSize + aesgcmAuthTag
 )
 
 type HMACCipher struct {
@@ -73,25 +78,22 @@ func (dc *DummyCrypt) verifyPassword(password string, hash, salt []byte) bool {
 }
 
 func (dc *DummyCrypt) verifyEmail(id uuid.UUID, email string, encryptedEmail, blindIndex []byte) bool {
-	// if there's no email then it must be via username (note that you could never get to this point without either)
-	if email == "" {
-		return true
+	if len(encryptedEmail) < minBlobSize {
+		return false
 	}
-	aesNonce := make([]byte, 12)
-	rand.Read(aesNonce)
-	// ciphertextblob consists of nonce + ciphertext + authtag
-	dst := make([]byte, 0, dc.AESGCM.NonceSize()+len(email)+dc.AESGCM.Overhead())
-	dst = append(dst, aesNonce...)
-
-	eCtB := dc.AESGCM.Seal(dst, aesNonce, []byte(email), id[:])
-	return bytes.Equal(dc.HMAC.generate(email), blindIndex) && bytes.Equal(eCtB, encryptedEmail)
+	plaintext, err := dc.AESGCM.Open(nil, encryptedEmail[0:aesgcmNonceSize], encryptedEmail, id[:])
+	if err != nil {
+		log.Println("Error decrypting email in email verification:", err)
+		return false
+	}
+	return bytes.Equal(dc.HMAC.generate(email), blindIndex) && string(plaintext) == email
 }
 
 func (dc *DummyCrypt) VerifyCrypt(ac *db.AuthCrypt, lc *db.LoginConfig) bool {
 	if (lc.LeftHanded != ac.LeftHanded) || (lc.Student != ac.Student) {
 		return false
 	} else if !dc.verifyEmail(ac.UUID, lc.Email, ac.EmailCipherTextBlob, ac.EmailBlindIndex) {
-
+		return false
 	} else if !dc.verifyPassword(lc.Password, ac.PasswordHash, ac.PasswordSalt) {
 		return false
 	}
