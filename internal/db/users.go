@@ -55,10 +55,11 @@ func (q *Queries) FetchCryptByEmail(lc *LoginConfig, eBI []byte) (AuthCrypt, err
 	user_uuid,
 	username,
 	encrypted_email,
+	email_blind_index,
 	password_hash,
 	password_salt,
 	student,
-	left_handed,
+	left_handed
 	FROM users
 	WHERE email_blind_index = $1
 	ORDER BY id
@@ -88,6 +89,7 @@ func (q *Queries) FetchCryptByUsername(lc *LoginConfig) (AuthCrypt, error) {
 		SELECT
 		user_uuid,
 		encrypted_email,
+		email_blind_index,
 		password_hash,
 		password_salt,
 		student,

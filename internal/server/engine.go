@@ -65,7 +65,7 @@ func (sa *serverActions) validateLoginConfig(lc *db.LoginConfig) error {
 	case lc.Email == "" && !sa.validator.Username(lc.Username):
 		log.Printf("error validating username")
 		return db.ErrInvalidUsername
-	case !sa.validator.Email(lc.Email):
+	case lc.Email != "" && !sa.validator.Email(lc.Email):
 		log.Printf("error validating email")
 		return db.ErrInvalidEmail
 	default:
@@ -82,9 +82,9 @@ func (sa *serverActions) loginUser(lc *db.LoginConfig) ([32]byte, error) {
 	var ac db.AuthCrypt
 	var err error
 	if lc.Email == "" {
-		ac, err = sa.queries.FetchCryptByEmail(lc, sa.crypt.generateEmailBlindIndex(lc.Email))
-	} else {
 		ac, err = sa.queries.FetchCryptByUsername(lc)
+	} else {
+		ac, err = sa.queries.FetchCryptByEmail(lc, sa.crypt.generateEmailBlindIndex(lc.Email))
 	}
 	if err != nil {
 		log.Printf("error fetching auth crypt: %v", err)

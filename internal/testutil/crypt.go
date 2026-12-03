@@ -81,18 +81,20 @@ func (dc *DummyCrypt) verifyEmail(id uuid.UUID, email string, encryptedEmail, bl
 	if len(encryptedEmail) < minBlobSize {
 		return false
 	}
-	plaintext, err := dc.AESGCM.Open(nil, encryptedEmail[0:aesgcmNonceSize], encryptedEmail, id[:])
+	plaintext, err := dc.AESGCM.Open(nil, encryptedEmail[0:aesgcmNonceSize], encryptedEmail[aesgcmNonceSize:], id[:])
 	if err != nil {
 		log.Println("Error decrypting email in email verification:", err)
 		return false
 	}
+	log.Printf("Decrypted email: %s", string(plaintext))
+	log.Printf("email is: %s", email)
 	return bytes.Equal(dc.HMAC.generate(email), blindIndex) && string(plaintext) == email
 }
 
 func (dc *DummyCrypt) VerifyCrypt(ac *db.AuthCrypt, lc *db.LoginConfig) bool {
 	if (lc.LeftHanded != ac.LeftHanded) || (lc.Student != ac.Student) {
 		return false
-	} else if !dc.verifyEmail(ac.UUID, lc.Email, ac.EmailCipherTextBlob, ac.EmailBlindIndex) {
+	} else if lc.Email != "" && !dc.verifyEmail(ac.UUID, lc.Email, ac.EmailCipherTextBlob, ac.EmailBlindIndex) {
 		return false
 	} else if !dc.verifyPassword(lc.Password, ac.PasswordHash, ac.PasswordSalt) {
 		return false

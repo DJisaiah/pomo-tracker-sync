@@ -47,8 +47,9 @@ func TestfetchCryptByUsername(t *testing.T, dbI *testutil.DBInstance, dc *testut
 	})
 
 	/*
-	 * u1: pwd -> password1p2 email -> djisaiah_dev@hotmail.com
-	 */
+		 * u1: pwd -> password1p2 email -> djisaiah_dev@hotmail.com
+			* aesgcm nonce: 01bb6334ff3af04dd7ba8c65
+	*/
 	initQry := `
 	INSERT INTO users(
 		user_uuid,
@@ -61,9 +62,9 @@ func TestfetchCryptByUsername(t *testing.T, dbI *testutil.DBInstance, dc *testut
 		left_handed
 	)
 	VALUES (
-		'40e6215d-b5c6-4896-987c-f30f3678f608',
+		'40e6215db5c64896987cf30f3678f608',
 		'freakbob',
-		'\xde4273d8e8eacaf57509235643ff7e36e77e34de06bb311d60ab13cb146ec4a0efcc07607f5aa5dc',
+		'\x9f477e50f2da05ac29568a24d3b05d7f8740b97be6b811a71fe069addffe71a904368861ef2cda99',
 		'\x7e5f7f3363d5fa8c8b44c54572023ca20cbeac5b7e991450effbda9f8edbc8f4',
 		'\x4c21fccc47a1fc63a0bcd82d3861c5dba175e1ab23c952b0b80a542e9c31eea1',
 		'\x82d390b977b7b04a3e652414ab37e22b',
