@@ -7,12 +7,23 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"hash"
 	"log"
 
 	"github.com/DJisaiah/pomotracker-sync/internal/db"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/argon2"
+)
+
+var (
+	ErrLeftHandedMismatch      = errors.New("Left handed mismatch")
+	ErrStudentMismatch         = errors.New("Student mismatch")
+	ErrEncryptedEmailTooShort  = errors.New("Encrypted email blob is too short")
+	ErrDecryptedEmailMismatch  = errors.New("Decrypted email does not match provided email")
+	ErrEmailBlindIndexMismatch = errors.New("Email blind index does not match provided email")
+	ErrPasswordMismatch        = errors.New("Password hash does not match the provided password")
+	ErrInvalidUUID             = errors.New("UUID is not valid")
 )
 
 const (
@@ -72,33 +83,61 @@ func NewDummyCrypt(aesMasterKey, hashMasterKey string) (DummyCrypt, error) {
 	}, nil
 }
 
-func (dc *DummyCrypt) verifyPassword(password string, hash, salt []byte) bool {
-	pH := argon2.IDKey([]byte(password), salt, 3, 64*1024, 4, 32)
-	return bytes.Equal(pH, hash)
+func (dc *DummyCrypt) GenerateEmailBlindIndex(e string) []byte {
+	return dc.HMAC.generate(e)
 }
 
-func (dc *DummyCrypt) verifyEmail(id uuid.UUID, email string, encryptedEmail, blindIndex []byte) bool {
-	if len(encryptedEmail) < minBlobSize {
-		return false
+func (dc *DummyCrypt) verifyPassword(password string, hash, salt []byte) error {
+	pH := argon2.IDKey([]byte(password), salt, 3, 64*1024, 4, 32)
+	if !bytes.Equal(pH, hash) {
+		return ErrPasswordMismatch
 	}
+	return nil
+}
+
+func (dc *DummyCrypt) verifyEmail(id uuid.UUID, email string, encryptedEmail, blindIndex []byte) error {
+	if len(encryptedEmail) < minBlobSize {
+		return ErrEncryptedEmailTooShort
+	}
+
 	plaintext, err := dc.AESGCM.Open(nil, encryptedEmail[0:aesgcmNonceSize], encryptedEmail[aesgcmNonceSize:], id[:])
 	if err != nil {
 		log.Println("Error decrypting email in email verification:", err)
-		return false
+		return err
 	}
-	log.Printf("Decrypted email: %s", string(plaintext))
-	log.Printf("email is: %s", email)
-	return bytes.Equal(dc.HMAC.generate(email), blindIndex) && string(plaintext) == email
+
+	hmacEmail := dc.HMAC.generate(email)
+	if hmacVerify := bytes.Equal(hmacEmail, blindIndex); !hmacVerify {
+		return ErrEmailBlindIndexMismatch
+	}
+
+	if decryptVerify := string(plaintext) == email; !decryptVerify {
+		return ErrDecryptedEmailMismatch
+	}
+
+	return nil
 }
 
-func (dc *DummyCrypt) VerifyCrypt(ac *db.AuthCrypt, lc *db.LoginConfig) bool {
-	if (lc.LeftHanded != ac.LeftHanded) || (lc.Student != ac.Student) {
-		return false
-	} else if lc.Email != "" && !dc.verifyEmail(ac.UUID, lc.Email, ac.EmailCipherTextBlob, ac.EmailBlindIndex) {
-		return false
-	} else if !dc.verifyPassword(lc.Password, ac.PasswordHash, ac.PasswordSalt) {
-		return false
+func (dc *DummyCrypt) verifyUUID(id uuid.UUID) error {
+	if id == uuid.Nil || id.Version() != 7 || id.Variant() != uuid.RFC4122 {
+		log.Println("Invalid UUID in verification")
+		return ErrInvalidUUID
+	}
+	return nil
+}
+
+func (dc *DummyCrypt) VerifyCrypt(ac *db.AuthCrypt, lc *db.LoginConfig) error {
+	if lc.LeftHanded != ac.LeftHanded {
+		return ErrLeftHandedMismatch
+	} else if lc.Student != ac.Student {
+		return ErrStudentMismatch
+	} else if err := dc.verifyEmail(ac.UUID, lc.Email, ac.EmailCipherTextBlob, ac.EmailBlindIndex); err != nil {
+		return err
+	} else if err := dc.verifyPassword(lc.Password, ac.PasswordHash, ac.PasswordSalt); err != nil {
+		return err
+	} else if err := dc.verifyUUID(ac.UUID); err != nil {
+		return err
 	}
 
-	return true
+	return nil
 }

@@ -23,14 +23,15 @@ type LoginConfig struct {
 }
 
 type AuthCrypt struct {
+	Username            string    `db:"username"`
 	UUID                uuid.UUID `db:"user_uuid"`
 	EmailBlindIndex     []byte    `db:"email_blind_index"`
 	EmailCipherTextBlob []byte    `db:"encrypted_email"`
 	PasswordHash        []byte    `db:"password_hash"`
 	PasswordSalt        []byte    `db:"password_salt"`
-	Student             bool
-	LeftHanded          bool     `db:"left_handed"`
-	HashedRefreshToken  [32]byte `db:"token_hash"`
+	Student             bool      `db:"student"`
+	LeftHanded          bool      `db:"left_handed"`
+	HashedRefreshToken  [32]byte  `db:"token_hash"`
 	RefreshToken        [32]byte
 	TokenValidTil       time.Time `db:"expires_at"`
 }

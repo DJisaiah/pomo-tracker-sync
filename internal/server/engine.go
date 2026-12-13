@@ -20,8 +20,8 @@ var (
 
 type UserStore interface {
 	AddUser(username string, ac *db.AuthCrypt) error
-	FetchCryptByUsername(lc *db.LoginConfig) (db.AuthCrypt, error)
-	FetchCryptByEmail(lc *db.LoginConfig, eBI []byte) (db.AuthCrypt, error)
+	FetchCryptByUsername(u string) (db.AuthCrypt, error)
+	FetchCryptByEmail(eBI []byte) (db.AuthCrypt, error)
 	FetchCryptByRefreshToken(rt []byte) (db.AuthCrypt, error)
 	UpdateRefreshToken(ac *db.AuthCrypt, as *db.AuthSuccess) error
 }
@@ -82,9 +82,9 @@ func (sa *serverActions) loginUser(lc *db.LoginConfig) ([32]byte, error) {
 	var ac db.AuthCrypt
 	var err error
 	if lc.Email == "" {
-		ac, err = sa.queries.FetchCryptByUsername(lc)
+		ac, err = sa.queries.FetchCryptByUsername(lc.Username)
 	} else {
-		ac, err = sa.queries.FetchCryptByEmail(lc, sa.crypt.generateEmailBlindIndex(lc.Email))
+		ac, err = sa.queries.FetchCryptByEmail(sa.crypt.generateEmailBlindIndex(lc.Email))
 	}
 	if err != nil {
 		log.Printf("error fetching auth crypt: %v", err)

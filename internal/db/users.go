@@ -49,11 +49,11 @@ func (q *Queries) exists(u string) error {
 	return nil
 }
 
-func (q *Queries) FetchCryptByEmail(lc *LoginConfig, eBI []byte) (AuthCrypt, error) {
+func (q *Queries) FetchCryptByEmail(eBI []byte) (AuthCrypt, error) {
 	qry := `
 	SELECT
-	user_uuid,
 	username,
+	user_uuid,
 	encrypted_email,
 	email_blind_index,
 	password_hash,
@@ -75,18 +75,18 @@ func (q *Queries) FetchCryptByEmail(lc *LoginConfig, eBI []byte) (AuthCrypt, err
 		return AuthCrypt{}, ErrFailedToFetchCrypt
 	}
 
-	// auth crypt doesnt have struct tags from what i remember so check that out TODO
 	ac, err := pgx.CollectExactlyOneRow(pr, pgx.RowToStructByNameLax[AuthCrypt])
 	if err != nil {
-		log.Println("error collecting auth crypt via email:", err)
+		log.Println("error collecting auth crypt by email:", err)
 		return AuthCrypt{}, ErrFailedToFetchCrypt
 	}
 	return ac, nil
 }
 
-func (q *Queries) FetchCryptByUsername(lc *LoginConfig) (AuthCrypt, error) {
+func (q *Queries) FetchCryptByUsername(u string) (AuthCrypt, error) {
 	qry := `
 		SELECT
+		username,
 		user_uuid,
 		encrypted_email,
 		email_blind_index,
@@ -102,7 +102,7 @@ func (q *Queries) FetchCryptByUsername(lc *LoginConfig) (AuthCrypt, error) {
 	pr, err := q.pool.Query(
 		context.Background(),
 		qry,
-		lc.Username,
+		u,
 	)
 	if err != nil {
 		log.Println("error fetching auth crypt by username:", err)

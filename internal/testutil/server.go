@@ -10,7 +10,7 @@ func (s *StubUserStore) AddUser(username string, ac *db.AuthCrypt) error {
 	return s.ErrResult
 }
 
-func (s *StubUserStore) FetchCryptByEmail(lc *db.LoginConfig, eBI []byte) (db.AuthCrypt, error) {
+func (s *StubUserStore) FetchCryptByEmail(eBI []byte) (db.AuthCrypt, error) {
 	//todo
 	return db.AuthCrypt{}, nil
 }
@@ -19,7 +19,7 @@ func (s *StubUserStore) UpdateRefreshToken(ac *db.AuthCrypt, as *db.AuthSuccess)
 	return nil //todo
 }
 
-func (s *StubUserStore) FetchCryptByUsername(lc *db.LoginConfig) (db.AuthCrypt, error) {
+func (s *StubUserStore) FetchCryptByUsername(u string) (db.AuthCrypt, error) {
 	// todo
 	return db.AuthCrypt{}, nil
 }

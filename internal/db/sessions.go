@@ -10,6 +10,8 @@ import (
 
 var (
 	ErrFailedToSetupSessionsTable = errors.New("Unable to setup sessions table")
+	ErrFailedToStoreRefreshToken  = errors.New("Unable to store refresh token")
+	ErrFailedToUpdateRefreshToken = errors.New("Unable to update refresh token")
 )
 
 func (q *Queries) setupSessions() error {
@@ -32,8 +34,7 @@ func (q *Queries) setupSessions() error {
 	return nil
 }
 
-// why do we not use as here at all? what's going on? TODO
-func (q *Queries) UpdateRefreshToken(ac *AuthCrypt, as *AuthSuccess) error {
+func (q *Queries) StoreRefreshToken(ac *AuthCrypt) error {
 	qry := `
 	INSERT INTO sessions(user_uuid, token_hash, expires_at)
 	VALUES ($1, $2, $3)
@@ -46,8 +47,28 @@ func (q *Queries) UpdateRefreshToken(ac *AuthCrypt, as *AuthSuccess) error {
 		ac.HashedRefreshToken,
 		ac.TokenValidTil,
 	); err != nil {
+		log.Println("error storing refresh token:", err)
+		return ErrFailedToStoreRefreshToken
+	}
+
+	return nil
+}
+
+func (q *Queries) UpdateRefreshToken(ac *AuthCrypt, as *AuthSuccess) error {
+	qry := `
+	INSERT INTO sessions(user_uuid, token_hash, expires_at)
+	VALUES ($1, $2, $3)
+	`
+
+	if _, err := q.pool.Exec(
+		context.Background(),
+		qry,
+		ac.UUID,
+		as.HashedToken,
+		as.TokenValidTil,
+	); err != nil {
 		log.Println("error updating refresh token:", err)
-		return ErrFailedToLogin
+		return ErrFailedToUpdateRefreshToken
 	}
 
 	return nil
@@ -77,7 +98,7 @@ func (q *Queries) FetchCryptByRefreshToken(rt []byte) (AuthCrypt, error) {
 		rt,
 	)
 	if err != nil {
-		log.Println("error fetching auth crypt by username:", err)
+		log.Println("error fetching auth crypt by refresh token:", err)
 		return AuthCrypt{}, ErrFailedToFetchCrypt
 	}
 
