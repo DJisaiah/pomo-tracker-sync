@@ -200,15 +200,130 @@ func TestAuthenticateLogin(t *testing.T) {
 		loginConfig db.LoginConfig
 		authCrypt   db.AuthCrypt
 		wantErr     error
-	}{}
+	}{
+		{
+			name: "Valid login: token expiring in 24hrs exactly",
+			loginConfig: db.LoginConfig{
+				LeftHanded: true,
+				Student:    false,
+				Password:   "somevalidpassword7",
+			},
+			authCrypt: db.AuthCrypt{
+				LeftHanded:    true,
+				Student:       false,
+				RefreshToken:  [32]byte{},
+				TokenValidTil: time.Now().UTC().AddDate(0, 0, 1),
+			},
+			wantErr: nil,
+		},
+		{
+			name: "Valid login: token expiring in under 24hrs",
+			loginConfig: db.LoginConfig{
+				LeftHanded: false,
+				Student:    true,
+				Password:   "somevalidpassword8",
+			},
+			authCrypt: db.AuthCrypt{
+				LeftHanded:    false,
+				Student:       true,
+				RefreshToken:  [32]byte{},
+				TokenValidTil: time.Now().UTC().Add(22 * time.Hour),
+			},
+			wantErr: nil,
+		},
+		{
+			name: "Valid login: token expiring in above 24hrs",
+			loginConfig: db.LoginConfig{
+				LeftHanded: true,
+				Student:    true,
+				Password:   "somevalidpassword9",
+			},
+			authCrypt: db.AuthCrypt{
+				LeftHanded:    true,
+				Student:       true,
+				RefreshToken:  [32]byte{},
+				TokenValidTil: time.Now().UTC().Add(25 * time.Hour),
+			},
+			wantErr: nil,
+		},
+		{
+			name: "Invalid login: wrong password",
+			loginConfig: db.LoginConfig{
+				LeftHanded: true,
+				Student:    false,
+				Password:   "wrongpassword",
+			},
+			authCrypt: db.AuthCrypt{
+				LeftHanded:    true,
+				Student:       false,
+				RefreshToken:  [32]byte{},
+				TokenValidTil: time.Now().UTC().Add(25 * time.Hour),
+			},
+			wantErr: db.ErrInvalidPassword,
+		},
+		{
+			name: "Invalid login: mismatched LeftHanded",
+			loginConfig: db.LoginConfig{
+				LeftHanded: false,
+				Student:    false,
+				Password:   "somevalidpassword10",
+			},
+			authCrypt: db.AuthCrypt{
+				LeftHanded:    true,
+				Student:       false,
+				RefreshToken:  [32]byte{},
+				TokenValidTil: time.Now().UTC().Add(25 * time.Hour),
+			},
+			wantErr: db.ErrInvalidLogin,
+		},
+		{
+			name: "Invalid login: mismatched Student",
+			loginConfig: db.LoginConfig{
+				LeftHanded: true,
+				Student:    false,
+				Password:   "somevalidpassword11",
+			},
+			authCrypt: db.AuthCrypt{
+				LeftHanded:    true,
+				Student:       true,
+				RefreshToken:  [32]byte{},
+				TokenValidTil: time.Now().UTC().Add(25 * time.Hour),
+			},
+			wantErr: db.ErrInvalidLogin,
+		},
+		{
+			name: "Invalid login: no password",
+			loginConfig: db.LoginConfig{
+				LeftHanded: true,
+				Student:    false,
+				Password:   "",
+			},
+			authCrypt: db.AuthCrypt{
+				LeftHanded:    true,
+				Student:       false,
+				RefreshToken:  [32]byte{},
+				TokenValidTil: time.Now().UTC().Add(25 * time.Hour),
+			},
+			wantErr: db.ErrInvalidPassword,
+		},
+	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			// first two cases: this is fine for now
+			switch tt.loginConfig.Password {
+			case "":
+				tt.authCrypt.PasswordHash, tt.authCrypt.PasswordSalt = sa.crypt.generatePasswordHash("placeholder2093fornopass")
+			case "wrongpassword":
+				tt.authCrypt.PasswordHash, tt.authCrypt.PasswordSalt = sa.crypt.generatePasswordHash("somebadpassword")
+			default:
+				tt.authCrypt.PasswordHash, tt.authCrypt.PasswordSalt = sa.crypt.generatePasswordHash(tt.loginConfig.Password)
+			}
+
 			as, err := sa.crypt.authenticateLogin(&tt.loginConfig, &tt.authCrypt)
 			if (err != nil) && (err != tt.wantErr) {
 				t.Fatalf("authenticateLogin() error = %v, wantErr = %v", err, tt.wantErr)
-			}
-			if as.TokenValidTil.After(time.Now().Add(24 * time.Hour)) {
+			} else if (err == nil) && (as.TokenValidTil.Compare(time.Now().UTC().Add(24*time.Hour)) < 0) {
 				t.Fatalf("authenticateLogin() token validity error: expected token to be valid at least 24hrs from now, but got %v", as.TokenValidTil)
 			}
 		})

@@ -89,7 +89,7 @@ func (sa *serverActions) loginUser(lc *db.LoginConfig) ([32]byte, error) {
 	if err != nil {
 		log.Printf("error fetching auth crypt: %v", err)
 		//http.Error(w, ErrServerError.Error(), http.StatusInternalServerError)
-		// move to handler
+		// move to handler TODO?`
 		return [32]byte{}, db.ErrFailedToLogin
 	}
 

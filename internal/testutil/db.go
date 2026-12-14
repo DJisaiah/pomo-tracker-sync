@@ -20,6 +20,7 @@ var (
 type DBInstance struct {
 	Queries           *db.Queries
 	postgresContainer *postgres.PostgresContainer
+	DBurl             string
 }
 
 func GetDBInstance() (DBInstance, error) {
@@ -47,7 +48,7 @@ func GetDBInstance() (DBInstance, error) {
 		return DBInstance{}, ErrFailedToInitPool
 	}
 
-	return DBInstance{q, postgresContainer}, nil
+	return DBInstance{q, postgresContainer, dbURL}, nil
 }
 
 func (si *DBInstance) ClearTables() error {
