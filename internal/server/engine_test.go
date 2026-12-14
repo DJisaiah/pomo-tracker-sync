@@ -1,7 +1,10 @@
 package server
 
 import (
+	"context"
 	"encoding/hex"
+	"log"
+	"strings"
 	"testing"
 
 	"github.com/DJisaiah/pomotracker-sync/internal/config"
@@ -13,6 +16,7 @@ const aesMasterKey string = "3f95e5b5d9afad22315af3fc4e235dad552af788d143d057ce4
 const hashMasterKey string = "9f2c7a41e8b05d36a1c4f7e92b8d03a65c1e4f7b2a9d8036e5c1b4a7f2d90e83"
 
 func TestEngineIntegration(t *testing.T) {
+	log.Println("Starting engine integration tests...")
 	dbI, err := testutil.GetDBInstance()
 	if err != nil {
 		t.Fatalf("Failed to get db instance for login integration test: %v", err)
@@ -40,12 +44,22 @@ func TestEngineIntegration(t *testing.T) {
 
 	tests := []struct {
 		name string
-		test func(t *testing.T, sa *serverActions)
-	}{}
+		test func(t *testing.T, sa *serverActions, dbI *testutil.DBInstance)
+	}{
+		// {
+		// 	name: "Register Integration",
+		// 	test: TestregisterIntegration,
+		// },
+		{
+			name: "Login Integration",
+			test: TestloginIntegration,
+		},
+	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			tt.test(t, sa)
+			log.Printf("Running integration test: %s", tt.name)
+			tt.test(t, sa, &dbI)
 
 			if err := dbI.ClearTables(); err != nil {
 				t.Fatalf("failed to clear tables for %s: %v", tt.name, err)
@@ -69,7 +83,25 @@ func TestregisterIntegration(t *testing.T, sa *serverActions) {
 	}
 }
 
-func TestloginIntegration(t *testing.T, sa *serverActions) {
+func TestloginIntegration(t *testing.T, sa *serverActions, dbI *testutil.DBInstance) {
+	wrongPassword := testutil.UserMaya.LoginByEmail()
+	wrongPassword.Password = "areallygoodpassword001"
+
+	emptyPassword := testutil.UserFreakbob.LoginByEmail()
+	emptyPassword.Password = ""
+
+	shortPassword := testutil.UserDarius.LoginByEmail()
+	shortPassword.Password = "password1p2"
+
+	longPassword := testutil.UserSevenKevins.LoginByEmail()
+	longPassword.Password = strings.Repeat("a", 65)
+
+	sqlInjectionEmail := testutil.UserMaya.LoginByEmail()
+	sqlInjectionEmail.Email = testutil.UserMaya.Email + "' OR '1'='1"
+
+	sqlInjectionUsername := testutil.UserDarius.LoginByUsername()
+	sqlInjectionUsername.Username = testutil.UserDarius.Username + "' OR '1'='1"
+
 	tests := []struct {
 		name        string
 		initQuery   string
@@ -77,39 +109,129 @@ func TestloginIntegration(t *testing.T, sa *serverActions) {
 		wantErr     error
 	}{
 		{
-			name: "Valid login with email 1",
+			name:        "Valid login with email: refresh token valid longer than 24hrs",
+			initQuery:   testutil.UserSevenKevins.InsertQuery + testutil.UserSevenKevins.InsertSession("NOW() + INTERVAL '25 hour'"),
+			loginConfig: testutil.UserSevenKevins.LoginByEmail(),
+			wantErr:     nil,
 		},
 		{
-			name: "Valid login with email 2",
+			name:        "Valid login with email: refresh token valid well over 24hrs",
+			initQuery:   testutil.UserFreakbob.InsertQuery + testutil.UserFreakbob.InsertSession("NOW() + INTERVAL '2 days'"),
+			loginConfig: testutil.UserFreakbob.LoginByEmail(),
+			wantErr:     nil,
 		},
 		{
-			name: "Valid login with username 1",
+			name:        "Valid login with email: no refresh token available",
+			initQuery:   testutil.UserMaya.InsertQuery,
+			loginConfig: testutil.UserMaya.LoginByEmail(),
+			wantErr:     nil,
 		},
 		{
-			name: "Valid login with username 2",
+			name:        "Valid login with email: all refresh tokens expired",
+			initQuery:   testutil.UserDarius.InsertQuery + testutil.UserDarius.InsertSession("NOW() - INTERVAL '1 hour'"),
+			loginConfig: testutil.UserDarius.LoginByEmail(),
+			wantErr:     nil,
 		},
 		{
-			name: "Invalid login: wrong password",
+			name:        "Valid login with username: refresh token valid longer than 24hr",
+			initQuery:   testutil.UserMaya.InsertQuery + testutil.UserMaya.InsertSession("NOW() + INTERVAL '2 days'"),
+			loginConfig: testutil.UserMaya.LoginByUsername(),
+			wantErr:     nil,
 		},
 		{
-			name: "Invalid login: non-existent user",
+			name:        "Valid login with username: refresh token valid under 24hrs",
+			initQuery:   testutil.UserDarius.InsertQuery + testutil.UserDarius.InsertSession("NOW() + INTERVAL '1 hour'"),
+			loginConfig: testutil.UserDarius.LoginByUsername(),
+			wantErr:     nil,
 		},
 		{
-			name: "Invalid login: empty email and username",
+			name:        "Valid login with username: no refresh token available",
+			initQuery:   testutil.UserSevenKevins.InsertQuery,
+			loginConfig: testutil.UserSevenKevins.LoginByUsername(),
+			wantErr:     nil,
 		},
 		{
-			name: "Invalid login: empty password",
+			name:        "Valid login with username: all refresh tokens expired",
+			initQuery:   testutil.UserFreakbob.InsertQuery + testutil.UserFreakbob.InsertSession("NOW() - INTERVAL '1 hour'"),
+			loginConfig: testutil.UserFreakbob.LoginByUsername(),
+			wantErr:     nil,
 		},
 		{
-			name: "Invalid login: SQL injection 1",
+			name:        "Invalid login: wrong password",
+			initQuery:   testutil.UserMaya.InsertQuery,
+			loginConfig: wrongPassword,
+			wantErr:     db.ErrInvalidLogin,
 		},
 		{
-			name: "Invalid login: SQL injection 2",
+			name:      "Invalid login: non-existent user",
+			initQuery: "",
+			loginConfig: db.LoginConfig{
+				Email:      "nonexistent@gmail.com",
+				Username:   "nonexistent",
+				Password:   "areallygoodpassword001",
+				Student:    false,
+				LeftHanded: false,
+			},
+			wantErr: db.ErrFailedToLogin,
+		},
+		{
+			name:      "Invalid login: empty email and username",
+			initQuery: "",
+			loginConfig: db.LoginConfig{
+				Email:      "",
+				Username:   "",
+				Password:   "areallygoodpassword001",
+				Student:    false,
+				LeftHanded: false,
+			},
+			wantErr: db.ErrInvalidUsername,
+		},
+		{
+			name:        "Invalid login: empty password",
+			initQuery:   "",
+			loginConfig: emptyPassword,
+			wantErr:     db.ErrInvalidPassword,
+		},
+		{
+			name:        "Invalid login: password too short",
+			initQuery:   "",
+			loginConfig: shortPassword,
+			wantErr:     db.ErrInvalidPassword,
+		},
+		{
+			name:        "Invalid login: password too long",
+			initQuery:   "",
+			loginConfig: longPassword,
+			wantErr:     db.ErrInvalidPassword,
+		},
+		{
+			name:        "Invalid login: SQL injection 1",
+			initQuery:   "",
+			loginConfig: sqlInjectionEmail,
+			wantErr:     db.ErrInvalidEmail,
+		},
+		{
+			name:        "Invalid login: SQL injection 2",
+			initQuery:   "",
+			loginConfig: sqlInjectionUsername,
+			wantErr:     db.ErrInvalidUsername,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			if err := dbI.ClearTables(); err != nil {
+				t.Fatalf("failed to clear tables before %s: %v", tt.name, err)
+			}
+			if tt.initQuery != "" {
+				if err := dbI.Queries.Exec(context.Background(), tt.initQuery); err != nil {
+					t.Fatalf("failed to execute init query in login integration test for %s: %v", tt.name, err)
+				}
+			}
+
+			if _, err := sa.loginUser(&tt.loginConfig); err != tt.wantErr {
+				t.Fatalf("loginUser() error = %v, wantErr = %v", err, tt.wantErr)
+			}
 		})
 	}
 }

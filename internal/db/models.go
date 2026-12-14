@@ -31,13 +31,13 @@ type AuthCrypt struct {
 	PasswordSalt        []byte    `db:"password_salt"`
 	Student             bool      `db:"student"`
 	LeftHanded          bool      `db:"left_handed"`
-	HashedRefreshToken  [32]byte  `db:"token_hash"`
+	HashedRefreshToken  []byte    `db:"token_hash"`
 	RefreshToken        [32]byte
 	TokenValidTil       time.Time `db:"expires_at"`
 }
 
 type AuthSuccess struct {
-	HashedToken   [32]byte
+	HashedToken   []byte
 	Token         [32]byte
 	NewToken      bool
 	TokenValidTil time.Time

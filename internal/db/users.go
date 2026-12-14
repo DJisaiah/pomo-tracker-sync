@@ -52,17 +52,20 @@ func (q *Queries) exists(u string) error {
 func (q *Queries) FetchCryptByEmail(eBI []byte) (AuthCrypt, error) {
 	qry := `
 	SELECT
-	username,
-	user_uuid,
-	encrypted_email,
-	email_blind_index,
-	password_hash,
-	password_salt,
-	student,
-	left_handed
-	FROM users
-	WHERE email_blind_index = $1
-	ORDER BY id
+	u.username,
+	u.user_uuid,
+	u.encrypted_email,
+	u.email_blind_index,
+	u.password_hash,
+	u.password_salt,
+	u.student,
+	u.left_handed,
+	s.token_hash,
+	COALESCE(s.expires_at, '0001-01-01 00:00:00+00'::timestamptz) AS expires_at
+	FROM users u
+	LEFT JOIN sessions s USING (user_uuid)
+	WHERE u.email_blind_index = $1
+	ORDER BY s.expires_at DESC
 	LIMIT 1;
 	`
 	pr, err := q.pool.Query(
@@ -86,17 +89,20 @@ func (q *Queries) FetchCryptByEmail(eBI []byte) (AuthCrypt, error) {
 func (q *Queries) FetchCryptByUsername(u string) (AuthCrypt, error) {
 	qry := `
 		SELECT
-		username,
-		user_uuid,
-		encrypted_email,
-		email_blind_index,
-		password_hash,
-		password_salt,
-		student,
-		left_handed
-		FROM users
-		WHERE username = $1
-		ORDER BY id
+		u.username,
+		u.user_uuid,
+		u.encrypted_email,
+		u.email_blind_index,
+		u.password_hash,
+		u.password_salt,
+		u.student,
+		u.left_handed,
+		s.token_hash,
+		COALESCE(s.expires_at, '0001-01-01 00:00:00+00'::timestamptz) AS expires_at
+		FROM users u
+		LEFT JOIN sessions s USING (user_uuid)
+		WHERE u.username = $1
+		ORDER BY s.expires_at DESC
 		LIMIT 1;
 		`
 	pr, err := q.pool.Query(

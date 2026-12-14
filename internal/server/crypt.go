@@ -146,17 +146,20 @@ func (sc *serverCrypt) authenticateLogin(lc *db.LoginConfig, ac *db.AuthCrypt) (
 	// if refresh token expires within 24hrs just generate a new one
 	// the zero value of time.Time is jan 1 year 1 so this catches that
 	if time.Now().UTC().AddDate(0, 0, 1).Compare(ac.TokenValidTil) >= 0 {
+		log.Printf("refresh token expired or expiring within 24hrs, generating new token. Was valid til %v", ac.TokenValidTil)
 		tkn, vTil := sc.generateToken()
+		hTkn := sha256.Sum256(tkn[:])
 		return db.AuthSuccess{
-			HashedToken:   sha256.Sum256(tkn[:]),
+			HashedToken:   hTkn[:],
 			Token:         tkn,
 			NewToken:      true,
 			TokenValidTil: vTil,
 		}, nil
 	}
 
+	hTkn := sha256.Sum256(ac.RefreshToken[:])
 	return db.AuthSuccess{
-		HashedToken:   sha256.Sum256(ac.RefreshToken[:]),
+		HashedToken:   hTkn[:],
 		Token:         ac.RefreshToken,
 		NewToken:      false,
 		TokenValidTil: ac.TokenValidTil,
@@ -187,7 +190,7 @@ func (sc *serverCrypt) generateUserCrypt(rc *db.RegisterConfig) (*db.AuthCrypt, 
 		PasswordSalt:        slt,
 		Student:             rc.Student,
 		LeftHanded:          rc.LeftHanded,
-		HashedRefreshToken:  hTkn,
+		HashedRefreshToken:  hTkn[:],
 		RefreshToken:        tkn,
 		TokenValidTil:       vTil,
 	}, nil

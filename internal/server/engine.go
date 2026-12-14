@@ -100,6 +100,7 @@ func (sa *serverActions) loginUser(lc *db.LoginConfig) ([32]byte, error) {
 	}
 
 	if tkn.NewToken {
+		log.Printf("refresh token expired, updating with new token")
 		err := sa.queries.UpdateRefreshToken(&ac, &tkn)
 		if err != nil {
 			log.Printf("error updating refresh token: %v", err)

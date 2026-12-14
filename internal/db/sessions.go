@@ -80,6 +80,7 @@ func (q *Queries) FetchCryptByRefreshToken(rt []byte) (AuthCrypt, error) {
 		u.user_uuid,
 		u.username,
 		u.encrypted_email,
+		u.email_blind_index,
 		u.password_hash,
 		u.password_salt,
 		u.student,
