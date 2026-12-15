@@ -119,6 +119,7 @@ func (sa *serverActions) registerUser(rc *db.RegisterConfig) ([32]byte, error) {
 	}
 
 	rc.Email = strings.ToLower(rc.Email)
+	rc.Username = strings.ToLower(rc.Username)
 
 	ac, err := sa.crypt.generateUserCrypt(rc)
 	if err != nil {
@@ -132,7 +133,7 @@ func (sa *serverActions) registerUser(rc *db.RegisterConfig) ([32]byte, error) {
 		return [32]byte{}, err
 	}
 
-	return ac.RefreshToken, nil
+	return [32]byte(ac.HashedRefreshToken), nil
 }
 
 func (sa *serverActions) requestAccessToken(at *registerOrLoginResponse) (accessTokenPayload, error) {

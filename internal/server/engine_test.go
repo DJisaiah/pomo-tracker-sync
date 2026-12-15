@@ -46,10 +46,10 @@ func TestEngineIntegration(t *testing.T) {
 		name string
 		test func(t *testing.T, sa *serverActions, dbI *testutil.DBInstance)
 	}{
-		// {
-		// 	name: "Register Integration",
-		// 	test: TestregisterIntegration,
-		// },
+		{
+			name: "Register Integration",
+			test: TestregisterIntegration,
+		},
 		{
 			name: "Login Integration",
 			test: TestloginIntegration,
@@ -68,17 +68,189 @@ func TestEngineIntegration(t *testing.T) {
 	}
 }
 
-// TODO
-func TestregisterIntegration(t *testing.T, sa *serverActions) {
+// NOTE: this test does rely on a method (FetchCryptByRefreshToken) from the db package (which itself is tested)
+func TestregisterIntegration(t *testing.T, sa *serverActions, dbI *testutil.DBInstance) {
+	cryptUtil, err := testutil.NewDummyCrypt(aesMasterKey, hashMasterKey)
+	if err != nil {
+		t.Fatalf("failed to create dummy crypt for register integration test: %v", err)
+	}
+
 	tests := []struct {
 		name           string
 		initQuery      string
 		registerConfig db.RegisterConfig
 		wantErr        error
-	}{}
+	}{
+		{
+			name:           "Valid register 1",
+			registerConfig: testutil.UserDarius.RegisterConfig(),
+			wantErr:        nil,
+		},
+		{
+			name:           "Valid register 2",
+			registerConfig: testutil.UserSevenKevins.RegisterConfig(),
+			wantErr:        nil,
+		},
+		{
+			name:           "Valid register 3",
+			registerConfig: testutil.UserFreakbob.RegisterConfig(),
+			wantErr:        nil,
+		},
+		{
+			name:           "Valid register 4",
+			registerConfig: testutil.UserMaya.RegisterConfig(),
+			wantErr:        nil,
+		},
+		{
+			name: "Invalid register: invalid email",
+			registerConfig: db.RegisterConfig{
+				Email:      "invalidemail",
+				Username:   testutil.UserDarius.Username,
+				Password:   testutil.UserDarius.Password,
+				Student:    testutil.UserDarius.Student,
+				LeftHanded: testutil.UserDarius.LeftHanded,
+			},
+			wantErr: db.ErrInvalidEmail,
+		},
+		{
+			name: "Invalid register: invalid username",
+			registerConfig: db.RegisterConfig{
+				Email:      testutil.UserMaya.Email,
+				Username:   "invalid username",
+				Password:   testutil.UserMaya.Password,
+				Student:    testutil.UserMaya.Student,
+				LeftHanded: testutil.UserMaya.LeftHanded,
+			},
+			wantErr: db.ErrInvalidUsername,
+		},
+		{
+			name: "Invalid register: invalid password",
+			registerConfig: db.RegisterConfig{
+				Email:      testutil.UserSevenKevins.Email,
+				Username:   testutil.UserSevenKevins.Username,
+				Password:   "short",
+				Student:    testutil.UserSevenKevins.Student,
+				LeftHanded: testutil.UserSevenKevins.LeftHanded,
+			},
+			wantErr: db.ErrInvalidPassword,
+		},
+		{
+			name:      "Invalid register: duplicate email (same casing)",
+			initQuery: testutil.UserDarius.InsertQuery,
+			registerConfig: db.RegisterConfig{
+				Email:      testutil.UserDarius.Email,
+				Username:   testutil.UserMaya.Username,
+				Password:   testutil.UserDarius.Password,
+				Student:    testutil.UserDarius.Student,
+				LeftHanded: testutil.UserDarius.LeftHanded,
+			},
+			wantErr: db.ErrFailedToRegister,
+		},
+		{
+			name:      "Invalid register: duplicate email (different casing)",
+			initQuery: testutil.UserDarius.InsertQuery,
+			registerConfig: db.RegisterConfig{
+				Email:      strings.ToUpper(testutil.UserDarius.Email),
+				Username:   testutil.UserMaya.Username,
+				Password:   testutil.UserDarius.Password,
+				Student:    testutil.UserDarius.Student,
+				LeftHanded: testutil.UserDarius.LeftHanded,
+			},
+			wantErr: db.ErrFailedToRegister,
+		},
+		{
+			name:      "Invalid register: duplicate username (same casing)",
+			initQuery: testutil.UserDarius.InsertQuery,
+			registerConfig: db.RegisterConfig{
+				Email:      testutil.UserMaya.Email,
+				Username:   testutil.UserDarius.Username,
+				Password:   testutil.UserDarius.Password,
+				Student:    testutil.UserDarius.Student,
+				LeftHanded: testutil.UserDarius.LeftHanded,
+			},
+			wantErr: db.ErrFailedToRegister,
+		},
+		{
+			name:      "Invalid register: duplicate username (different casing)",
+			initQuery: testutil.UserDarius.InsertQuery,
+			registerConfig: db.RegisterConfig{
+				Email:      testutil.UserMaya.Email,
+				Username:   strings.ToUpper(testutil.UserDarius.Username),
+				Password:   testutil.UserDarius.Password,
+				Student:    testutil.UserDarius.Student,
+				LeftHanded: testutil.UserDarius.LeftHanded,
+			},
+			wantErr: db.ErrFailedToRegister,
+		},
+		{
+			name: "Invalid register: no email",
+			registerConfig: db.RegisterConfig{
+				Email:      "",
+				Username:   testutil.UserDarius.Username,
+				Password:   testutil.UserDarius.Password,
+				Student:    testutil.UserDarius.Student,
+				LeftHanded: testutil.UserDarius.LeftHanded,
+			},
+			wantErr: db.ErrInvalidEmail,
+		},
+		{
+			name: "Invalid register: no username",
+			registerConfig: db.RegisterConfig{
+				Email:      testutil.UserDarius.Email,
+				Username:   "",
+				Password:   testutil.UserDarius.Password,
+				Student:    testutil.UserDarius.Student,
+				LeftHanded: testutil.UserDarius.LeftHanded,
+			},
+			wantErr: db.ErrInvalidUsername,
+		},
+		{
+			name: "Invalid register: no password",
+			registerConfig: db.RegisterConfig{
+				Email:      testutil.UserDarius.Email,
+				Username:   testutil.UserDarius.Username,
+				Password:   "",
+				Student:    testutil.UserDarius.Student,
+				LeftHanded: testutil.UserDarius.LeftHanded,
+			},
+			wantErr: db.ErrInvalidPassword,
+		},
+	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			if err := dbI.ClearTables(); err != nil {
+				t.Fatalf("failed to clear tables before %s: %v", tt.name, err)
+			}
+			if tt.initQuery != "" {
+				if err := dbI.Queries.Exec(context.Background(), tt.initQuery); err != nil {
+					t.Fatalf("failed to execute init query in register integration test for %s: %v", tt.name, err)
+				}
+			}
+
+			hTkn, err := sa.registerUser(&tt.registerConfig)
+			if err != tt.wantErr {
+				t.Fatalf("registerUser() error = %v, wantErr = %v", err, tt.wantErr)
+			} else if (err != nil) && (err == tt.wantErr) {
+				return
+			}
+
+			ac, err := sa.queries.FetchCryptByRefreshToken(hTkn[:])
+			if err != nil {
+				t.Fatalf("failed to fetch crypt by refresh token after registration: %v", err)
+			}
+
+			if err = cryptUtil.VerifyCrypt(
+				&ac,
+				&db.LoginConfig{
+					Email:      tt.registerConfig.Email,
+					Password:   tt.registerConfig.Password,
+					Student:    tt.registerConfig.Student,
+					LeftHanded: tt.registerConfig.LeftHanded,
+				},
+			); (err != nil) || (tt.registerConfig.Username != ac.Username) {
+				t.Fatalf("failed to verify crypt after registration: %v", err)
+			}
 		})
 	}
 }

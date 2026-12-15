@@ -2,6 +2,7 @@ package testutil
 
 import (
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -57,6 +58,16 @@ func (u TestUser) LoginConfig() db.LoginConfig {
 	}
 }
 
+func (u TestUser) RegisterConfig() db.RegisterConfig {
+	return db.RegisterConfig{
+		Email:      u.Email,
+		Username:   u.Username,
+		Password:   u.Password,
+		Student:    u.Student,
+		LeftHanded: u.LeftHanded,
+	}
+}
+
 func (u TestUser) LoginByEmail() db.LoginConfig {
 	lc := u.LoginConfig()
 	lc.Username = ""
@@ -67,6 +78,14 @@ func (u TestUser) LoginByUsername() db.LoginConfig {
 	lc := u.LoginConfig()
 	lc.Email = ""
 	return lc
+}
+
+func ToJSON(v any) string {
+	b, err := json.Marshal(v)
+	if err != nil {
+		panic(fmt.Sprintf("failed to marshal test payload: %v", err))
+	}
+	return string(b)
 }
 
 var (

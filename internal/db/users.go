@@ -25,7 +25,9 @@ func (q *Queries) setupUsers() error {
 	CREATE TABLE IF NOT EXISTS users (
 	id SERIAL,
 	user_uuid uuid PRIMARY KEY,
-	username VARCHAR(30) UNIQUE NOT NULL CHECK(LENGTH(TRIM(username)) >= 3),
+	username VARCHAR(30) UNIQUE NOT NULL,
+	CONSTRAINT username_min_length CHECK (LENGTH(TRIM(username)) >= 3),
+	CONSTRAINT username_lowercase CHECK (username = LOWER(username)),
 	encrypted_email BYTEA UNIQUE NOT NULL,
 	email_blind_index BYTEA UNIQUE NOT NULL,
 	password_hash BYTEA NOT NULL,
@@ -152,12 +154,10 @@ func (q *Queries) AddUser(username string, ac *AuthCrypt) error {
 		return ErrFailedToRegister
 	}
 
-	//TODO
-	//err = q.storeToken(u.LoginCrypt.Token, u.LoginCrypt.ValidTil)
-
-	//if err != nil {
-	//	return ErrFailedToRegister
-	//}
+	if err := q.StoreRefreshToken(ac); err != nil {
+		log.Println("error storing refresh token after registration:", err)
+		return ErrFailedToRegister
+	}
 
 	return nil
 }
