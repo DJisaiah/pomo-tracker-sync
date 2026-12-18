@@ -78,6 +78,10 @@ func (app *application) login(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, db.ErrInvalidLogin):
 			http.Error(w, db.ErrInvalidLogin.Error(), http.StatusUnauthorized)
+		case errors.Is(err, db.ErrEmailDoesNotExist):
+			http.Error(w, db.ErrEmailDoesNotExist.Error(), http.StatusNotFound)
+		case errors.Is(err, db.ErrUsernameDoesNotExist):
+			http.Error(w, db.ErrUsernameDoesNotExist.Error(), http.StatusNotFound)
 		case errors.Is(err, db.ErrInvalidEmail):
 			http.Error(w, db.ErrInvalidEmail.Error(), http.StatusBadRequest)
 		case errors.Is(err, db.ErrInvalidUsername):

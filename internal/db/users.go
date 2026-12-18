@@ -17,6 +17,8 @@ var ( // some of these error messages...should they be here?
 	ErrFailedToRegister        = errors.New("Unable to register")
 	ErrFailedToLogin           = errors.New("Unable to login")
 	ErrInvalidLogin            = errors.New("Invalid login credentials")
+	ErrEmailDoesNotExist       = errors.New("Email does not exist")
+	ErrUsernameDoesNotExist    = errors.New("Username does not exist")
 	ErrFailedToFetchCrypt      = errors.New("Unable to fetch auth crypt")
 )
 
@@ -83,6 +85,9 @@ func (q *Queries) FetchCryptByEmail(eBI []byte) (AuthCrypt, error) {
 	ac, err := pgx.CollectExactlyOneRow(pr, pgx.RowToStructByNameLax[AuthCrypt])
 	if err != nil {
 		log.Println("error collecting auth crypt by email:", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return AuthCrypt{}, ErrEmailDoesNotExist
+		}
 		return AuthCrypt{}, ErrFailedToFetchCrypt
 	}
 	return ac, nil
@@ -120,6 +125,9 @@ func (q *Queries) FetchCryptByUsername(u string) (AuthCrypt, error) {
 	ac, err := pgx.CollectExactlyOneRow(pr, pgx.RowToStructByNameLax[AuthCrypt])
 	if err != nil {
 		log.Println("error collecting auth crypt by username:", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return AuthCrypt{}, ErrUsernameDoesNotExist
+		}
 		return AuthCrypt{}, ErrFailedToFetchCrypt
 	}
 	return ac, nil

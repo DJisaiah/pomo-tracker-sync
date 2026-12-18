@@ -53,7 +53,7 @@ func TestfetchCryptByRefreshToken(t *testing.T, dbI *testutil.DBInstance, dc *te
 		{
 			name:         "Valid fetch by refresh token 1 (freakbob)",
 			initQry:      testutil.UserFreakbob.InsertQuery + testutil.UserFreakbob.InsertSession("NOW() + INTERVAL '1 hour'"),
-			login:        testutil.UserFreakbob.LoginConfig(),
+			login:        testutil.UserFreakbob.LoginByEmail(),
 			fetchErr:     false,
 			refreshToken: testutil.UserFreakbob.TokenHashBytes(),
 			verifyErr:    nil,
@@ -61,7 +61,7 @@ func TestfetchCryptByRefreshToken(t *testing.T, dbI *testutil.DBInstance, dc *te
 		{
 			name:         "Valid fetch by refresh token 2 (sevenkevins)",
 			initQry:      testutil.UserSevenKevins.InsertQuery + testutil.UserSevenKevins.InsertSession("NOW() + INTERVAL '1 hour'"),
-			login:        testutil.UserSevenKevins.LoginConfig(),
+			login:        testutil.UserSevenKevins.LoginByEmail(),
 			fetchErr:     false,
 			refreshToken: testutil.UserSevenKevins.TokenHashBytes(),
 			verifyErr:    nil,
@@ -69,7 +69,7 @@ func TestfetchCryptByRefreshToken(t *testing.T, dbI *testutil.DBInstance, dc *te
 		{
 			name:         "Valid fetch by refresh token 3 (mayapomodoro)",
 			initQry:      testutil.UserMaya.InsertQuery + testutil.UserMaya.InsertSession("NOW() + INTERVAL '2 days'"),
-			login:        testutil.UserMaya.LoginConfig(),
+			login:        testutil.UserMaya.LoginByEmail(),
 			fetchErr:     false,
 			refreshToken: testutil.UserMaya.TokenHashBytes(),
 			verifyErr:    nil,
@@ -77,7 +77,7 @@ func TestfetchCryptByRefreshToken(t *testing.T, dbI *testutil.DBInstance, dc *te
 		{
 			name:         "Valid fetch by refresh token 4 (dariuswrites)",
 			initQry:      testutil.UserDarius.InsertQuery + testutil.UserDarius.InsertSession("NOW() + INTERVAL '2 days'"),
-			login:        testutil.UserDarius.LoginConfig(),
+			login:        testutil.UserDarius.LoginByEmail(),
 			fetchErr:     false,
 			refreshToken: testutil.UserDarius.TokenHashBytes(),
 			verifyErr:    nil,

@@ -88,8 +88,9 @@ func (sa *serverActions) loginUser(lc *db.LoginConfig) ([32]byte, error) {
 	}
 	if err != nil {
 		log.Printf("error fetching auth crypt: %v", err)
-		//http.Error(w, ErrServerError.Error(), http.StatusInternalServerError)
-		// move to handler TODO?`
+		if errors.Is(err, db.ErrEmailDoesNotExist) || errors.Is(err, db.ErrUsernameDoesNotExist) {
+			return [32]byte{}, err
+		}
 		return [32]byte{}, db.ErrFailedToLogin
 	}
 

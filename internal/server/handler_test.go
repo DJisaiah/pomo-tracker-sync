@@ -16,6 +16,26 @@ import (
 	"github.com/DJisaiah/pomotracker-sync/internal/testutil"
 )
 
+func TestRegisterIntegration(t *testing.T) {
+	dbI, err := testutil.GetDBInstance()
+	if err != nil {
+		t.Fatalf("failed to get server instance: %v", err)
+	}
+	defer dbI.Terminate()
+
+	tests := []struct {
+		name             string
+		requestType      string
+		header           http.Header
+		payload          string
+		expectedStatus   int
+		expectedResponse string
+	}{}
+
+	for _, tt := range tests {
+	}
+}
+
 func TestRegister(t *testing.T) {
 	badPassword := testutil.UserSevenKevins.RegisterConfig()
 	badPassword.Password = "password1234567"
@@ -35,57 +55,56 @@ func TestRegister(t *testing.T) {
 		expectedResponse string
 		stubErr          error
 	}{
-		// updated some of these but do check the errors too
 		{
 			name:           "valid request 1",
-			requestType:    "POST",
+			requestType:    http.MethodPost,
 			header:         http.Header{"Content-Type": {"application/json"}},
-			payload:        testutil.ToJSON(testutil.UserSevenKevins.LoginConfig()),
+			payload:        testutil.ToJSON(testutil.UserSevenKevins.RegisterConfig()),
 			expectedStatus: http.StatusOK,
 		},
 		{
 			name:             "invalid request -> wrong Content-Type",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/xml"}},
-			payload:          testutil.ToJSON(testutil.UserSevenKevins.LoginConfig()),
+			payload:          testutil.ToJSON(testutil.UserSevenKevins.RegisterConfig()),
 			expectedStatus:   http.StatusBadRequest,
 			expectedResponse: ErrInvalidRequestType.Error(),
 		},
 		{
 			name:             "invalid request -> wrong request type",
-			requestType:      "GET",
+			requestType:      http.MethodGet,
 			header:           http.Header{"Content-Type": {"application/json"}},
-			payload:          testutil.ToJSON(testutil.UserSevenKevins.LoginConfig()),
+			payload:          testutil.ToJSON(testutil.UserSevenKevins.RegisterConfig()),
 			expectedStatus:   http.StatusMethodNotAllowed,
 			expectedResponse: ErrInvalidRequestType.Error(),
 		},
 		{
 			name:             "invalid payload -> no payload",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          "",
 			expectedStatus:   http.StatusBadRequest,
 			expectedResponse: ErrInvalidPayload.Error(),
 		},
 		{
-			name:             "invalid payload -> invalid password", // TODO
-			requestType:      "POST",
+			name:             "invalid payload -> invalid password",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          testutil.ToJSON(badPassword),
 			expectedStatus:   http.StatusBadRequest,
 			expectedResponse: db.ErrInvalidPassword.Error(),
 		},
 		{
-			name:             "invalid payload -> bad email", // TODO
-			requestType:      "POST",
+			name:             "invalid payload -> bad email",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          testutil.ToJSON(badEmail),
 			expectedStatus:   http.StatusBadRequest,
 			expectedResponse: db.ErrInvalidEmail.Error(),
 		},
 		{
-			name:             "invalid payload -> bad username", // TODO
-			requestType:      "POST",
+			name:             "invalid payload -> bad username",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          testutil.ToJSON(badUsername),
 			expectedStatus:   http.StatusBadRequest,
@@ -93,7 +112,7 @@ func TestRegister(t *testing.T) {
 		},
 		{
 			name:        "invalid payload -> missing fields",
-			requestType: "POST",
+			requestType: http.MethodPost,
 			header:      http.Header{"Content-Type": {"application/json"}},
 			payload: testutil.ToJSON(map[string]any{
 				"email": testutil.UserSevenKevins.Email,
@@ -103,7 +122,7 @@ func TestRegister(t *testing.T) {
 		},
 		{
 			name:        "invalid payload -> extra fields",
-			requestType: "POST",
+			requestType: http.MethodPost,
 			header:      http.Header{"Content-Type": {"application/json"}},
 			payload: testutil.ToJSON(map[string]any{
 				"username":   testutil.UserSevenKevins.Username,
@@ -117,7 +136,7 @@ func TestRegister(t *testing.T) {
 		},
 		{
 			name:        "invalid request -> completely missing headers",
-			requestType: "POST",
+			requestType: http.MethodPost,
 			header:      http.Header{},
 			payload: testutil.ToJSON(map[string]any{
 				"Email":    testutil.UserSevenKevins.Email,
@@ -128,7 +147,7 @@ func TestRegister(t *testing.T) {
 		},
 		{
 			name:             "invalid payload -> empty json object",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          `{}`,
 			expectedStatus:   http.StatusBadRequest,
@@ -136,7 +155,7 @@ func TestRegister(t *testing.T) {
 		},
 		{
 			name:             "invalid payload -> malformed json",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          `{"Email":`,
 			expectedStatus:   http.StatusBadRequest,
@@ -144,7 +163,7 @@ func TestRegister(t *testing.T) {
 		},
 		{
 			name:             "valid payload -> fail to register",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          testutil.ToJSON(testutil.UserSevenKevins.RegisterConfig()),
 			expectedStatus:   http.StatusInternalServerError,
@@ -153,7 +172,7 @@ func TestRegister(t *testing.T) {
 		},
 		{
 			name:             "valid payload -> user already exists",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          testutil.ToJSON(testutil.UserSevenKevins.RegisterConfig()),
 			expectedStatus:   http.StatusConflict,
@@ -244,13 +263,16 @@ func TestRegister(t *testing.T) {
 }
 
 func TestLogin(t *testing.T) {
-	badPassword := testutil.UserSevenKevins.RegisterConfig()
+	badPassword := testutil.UserSevenKevins.LoginByEmail()
 	badPassword.Password = "password1234567"
 
-	badEmail := testutil.UserSevenKevins.RegisterConfig()
+	wrongPassword := testutil.UserSevenKevins.LoginByEmail()
+	wrongPassword.Password = testutil.UserFreakbob.Password
+
+	badEmail := testutil.UserSevenKevins.LoginByEmail()
 	badEmail.Email = "testexample.com"
 
-	badUsername := testutil.UserSevenKevins.RegisterConfig()
+	badUsername := testutil.UserSevenKevins.LoginByUsername()
 	badUsername.Username = "admin"
 
 	tests := []struct {
@@ -264,30 +286,30 @@ func TestLogin(t *testing.T) {
 	}{
 		{
 			name:           "valid request 1",
-			requestType:    "POST",
+			requestType:    http.MethodPost,
 			header:         http.Header{"Content-Type": {"application/json"}},
-			payload:        testutil.ToJSON(testutil.UserSevenKevins.RegisterConfig()),
+			payload:        testutil.ToJSON(testutil.UserSevenKevins.LoginByEmail()),
 			expectedStatus: http.StatusOK,
 		},
 		{
 			name:             "invalid request -> wrong Content-Type",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/xml"}},
-			payload:          testutil.ToJSON(testutil.UserSevenKevins.RegisterConfig()),
+			payload:          testutil.ToJSON(testutil.UserSevenKevins.LoginByEmail()),
 			expectedStatus:   http.StatusBadRequest,
 			expectedResponse: ErrInvalidRequestType.Error(),
 		},
 		{
 			name:             "invalid request -> wrong request type",
-			requestType:      "GET",
+			requestType:      http.MethodGet,
 			header:           http.Header{"Content-Type": {"application/json"}},
-			payload:          testutil.ToJSON(testutil.UserSevenKevins.RegisterConfig()),
+			payload:          testutil.ToJSON(testutil.UserSevenKevins.LoginByEmail()),
 			expectedStatus:   http.StatusMethodNotAllowed,
 			expectedResponse: ErrInvalidRequestType.Error(),
 		},
 		{
 			name:             "invalid payload -> no payload",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          "",
 			expectedStatus:   http.StatusBadRequest,
@@ -295,7 +317,7 @@ func TestLogin(t *testing.T) {
 		},
 		{
 			name:             "invalid payload -> bad password",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          testutil.ToJSON(badPassword),
 			expectedStatus:   http.StatusBadRequest,
@@ -303,7 +325,7 @@ func TestLogin(t *testing.T) {
 		},
 		{
 			name:             "invalid payload -> bad email",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          testutil.ToJSON(badEmail),
 			expectedStatus:   http.StatusBadRequest,
@@ -311,30 +333,68 @@ func TestLogin(t *testing.T) {
 		},
 		{
 			name:             "invalid payload -> bad username",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          testutil.ToJSON(badUsername),
 			expectedStatus:   http.StatusBadRequest,
 			expectedResponse: db.ErrInvalidUsername.Error(),
 		},
 		{
-			name:        "invalid payload -> missing fields",
-			requestType: "POST",
+			name:        "invalid payload -> email and username passed",
+			requestType: http.MethodPost,
 			header:      http.Header{"Content-Type": {"application/json"}},
 			payload: testutil.ToJSON(map[string]any{
-				"email":    testutil.UserSevenKevins.Email,
-				"username": testutil.UserSevenKevins.Username,
+				"email":      testutil.UserSevenKevins.Email,
+				"username":   testutil.UserSevenKevins.Username,
+				"password":   testutil.UserSevenKevins.Password,
+				"student":    testutil.UserSevenKevins.Student,
+				"leftHanded": testutil.UserSevenKevins.LeftHanded,
+			}),
+			expectedStatus:   http.StatusBadRequest,
+			expectedResponse: ErrInvalidPayload.Error(),
+		},
+		{
+			name:             "valid payload with matching account -> incorrect password",
+			requestType:      http.MethodPost,
+			header:           http.Header{"Content-Type": {"application/json"}},
+			payload:          testutil.ToJSON(wrongPassword),
+			expectedStatus:   http.StatusUnauthorized,
+			expectedResponse: db.ErrInvalidLogin.Error(),
+		},
+		{
+			name:             "valid payload -> non-matching email",
+			requestType:      http.MethodPost,
+			header:           http.Header{"Content-Type": {"application/json"}},
+			payload:          testutil.ToJSON(testutil.UserSevenKevins.LoginByEmail()),
+			expectedStatus:   http.StatusNotFound,
+			expectedResponse: db.ErrEmailDoesNotExist.Error(),
+			stubErr:          db.ErrEmailDoesNotExist,
+		},
+		{
+			name:             "valid payload -> non-matching username",
+			requestType:      http.MethodPost,
+			header:           http.Header{"Content-Type": {"application/json"}},
+			payload:          testutil.ToJSON(testutil.UserSevenKevins.LoginByUsername()),
+			expectedStatus:   http.StatusNotFound,
+			expectedResponse: db.ErrUsernameDoesNotExist.Error(),
+			stubErr:          db.ErrUsernameDoesNotExist,
+		},
+		{
+			name:        "invalid payload -> missing fields",
+			requestType: http.MethodPost,
+			header:      http.Header{"Content-Type": {"application/json"}},
+			payload: testutil.ToJSON(map[string]any{
+				"email": testutil.UserSevenKevins.Email,
 			}),
 			expectedStatus:   http.StatusBadRequest,
 			expectedResponse: ErrInvalidPayload.Error(),
 		},
 		{
 			name:        "invalid payload -> extra fields",
-			requestType: "POST",
+			requestType: http.MethodPost,
 			header:      http.Header{"Content-Type": {"application/json"}},
 			payload: testutil.ToJSON(map[string]any{
 				"email":      testutil.UserSevenKevins.Email,
-				"username":   "admin",
 				"password":   testutil.UserSevenKevins.Password,
 				"student":    testutil.UserSevenKevins.Student,
 				"leftHanded": testutil.UserSevenKevins.LeftHanded,
@@ -345,10 +405,9 @@ func TestLogin(t *testing.T) {
 		},
 		{
 			name:        "invalid request -> completely missing headers",
-			requestType: "POST",
+			requestType: http.MethodPost,
 			header:      http.Header{},
 			payload: testutil.ToJSON(map[string]any{
-				"Email":    testutil.UserSevenKevins.Email,
 				"Username": testutil.UserSevenKevins.Username,
 			}),
 			expectedStatus:   http.StatusBadRequest,
@@ -356,7 +415,7 @@ func TestLogin(t *testing.T) {
 		},
 		{
 			name:             "invalid payload -> empty json object",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          `{}`,
 			expectedStatus:   http.StatusBadRequest,
@@ -364,29 +423,20 @@ func TestLogin(t *testing.T) {
 		},
 		{
 			name:             "invalid payload -> malformed json",
-			requestType:      "POST",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
 			payload:          `{"Email":`,
 			expectedStatus:   http.StatusBadRequest,
 			expectedResponse: ErrInvalidPayload.Error(),
 		},
 		{
-			name:             "valid payload -> fail to register",
-			requestType:      "POST",
+			name:             "valid payload -> failed to login",
+			requestType:      http.MethodPost,
 			header:           http.Header{"Content-Type": {"application/json"}},
-			payload:          testutil.ToJSON(testutil.UserSevenKevins.RegisterConfig()),
+			payload:          testutil.ToJSON(testutil.UserSevenKevins.LoginByEmail()),
 			expectedStatus:   http.StatusInternalServerError,
-			expectedResponse: db.ErrFailedToRegister.Error(),
-			stubErr:          db.ErrFailedToRegister,
-		},
-		{
-			name:             "valid payload -> user already exists",
-			requestType:      "POST",
-			header:           http.Header{"Content-Type": {"application/json"}},
-			payload:          testutil.ToJSON(testutil.UserSevenKevins.RegisterConfig()),
-			expectedStatus:   http.StatusConflict,
-			expectedResponse: db.ErrUserAlreadyExists.Error(),
-			stubErr:          db.ErrUserAlreadyExists,
+			expectedResponse: db.ErrFailedToLogin.Error(),
+			stubErr:          db.ErrFailedToLogin,
 		},
 	}
 
@@ -404,12 +454,18 @@ func TestLogin(t *testing.T) {
 		sa: sa,
 	}
 
+	rc := testutil.UserSevenKevins.RegisterConfig()
+	stubUser, err := sa.crypt.generateUserCrypt(&rc)
+	if err != nil {
+		t.Fatalf("failed to generate stub user crypt: %v", err)
+	}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if tt.stubErr != nil {
 				sa.queries = &testutil.StubUserStore{ErrResult: tt.stubErr}
 			} else {
-				sa.queries = &testutil.StubUserStore{}
+				sa.queries = &testutil.StubUserStore{AuthCryptResult: *stubUser}
 			}
 			req := httptest.NewRequest(tt.requestType, "/", strings.NewReader(tt.payload))
 			req.Header = tt.header

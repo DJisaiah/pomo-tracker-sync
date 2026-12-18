@@ -48,7 +48,7 @@ func (u TestUser) InsertSession(expiresExpr string) string {
 	`, u.UUID, u.TokenHash, expiresExpr)
 }
 
-func (u TestUser) LoginConfig() db.LoginConfig {
+func (u TestUser) loginConfig() db.LoginConfig {
 	return db.LoginConfig{
 		Email:      u.Email,
 		Username:   u.Username,
@@ -69,13 +69,13 @@ func (u TestUser) RegisterConfig() db.RegisterConfig {
 }
 
 func (u TestUser) LoginByEmail() db.LoginConfig {
-	lc := u.LoginConfig()
+	lc := u.loginConfig()
 	lc.Username = ""
 	return lc
 }
 
 func (u TestUser) LoginByUsername() db.LoginConfig {
-	lc := u.LoginConfig()
+	lc := u.loginConfig()
 	lc.Email = ""
 	return lc
 }

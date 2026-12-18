@@ -59,28 +59,28 @@ func TestfetchCryptByEmail(t *testing.T, dbI *testutil.DBInstance, dc *testutil.
 		{
 			name:      "Valid fetch by email 1 (freakbob)",
 			initQry:   testutil.UserFreakbob.InsertQuery,
-			login:     testutil.UserFreakbob.LoginConfig(),
+			login:     testutil.UserFreakbob.LoginByEmail(),
 			fetchErr:  false,
 			verifyErr: nil,
 		},
 		{
 			name:      "Valid fetch by email 2 (sevenkevins)",
 			initQry:   testutil.UserSevenKevins.InsertQuery,
-			login:     testutil.UserSevenKevins.LoginConfig(),
+			login:     testutil.UserSevenKevins.LoginByEmail(),
 			fetchErr:  false,
 			verifyErr: nil,
 		},
 		{
 			name:      "Valid fetch by email 3 (mayapomodoro)",
 			initQry:   testutil.UserMaya.InsertQuery,
-			login:     testutil.UserMaya.LoginConfig(),
+			login:     testutil.UserMaya.LoginByEmail(),
 			fetchErr:  false,
 			verifyErr: nil,
 		},
 		{
 			name:      "Valid fetch by email 4 (dariuswrites)",
 			initQry:   testutil.UserDarius.InsertQuery,
-			login:     testutil.UserDarius.LoginConfig(),
+			login:     testutil.UserDarius.LoginByEmail(),
 			fetchErr:  false,
 			verifyErr: nil,
 		},
@@ -89,7 +89,7 @@ func TestfetchCryptByEmail(t *testing.T, dbI *testutil.DBInstance, dc *testutil.
 			initQry: "",
 			login: db.LoginConfig{
 				Email:      "nonexistent@gmail.com",
-				Username:   "nonexistent",
+				Username:   "",
 				Password:   "areallygoodpassword001",
 				Student:    false,
 				LeftHanded: false,
@@ -158,34 +158,39 @@ func TestfetchCryptByUsername(t *testing.T, dbI *testutil.DBInstance, dc *testut
 		name      string
 		initQry   string
 		login     db.LoginConfig
+		email     string
 		fetchErr  bool
 		verifyErr error
 	}{
 		{
 			name:      "Valid fetch by username 1 (freakbob)",
 			initQry:   testutil.UserFreakbob.InsertQuery,
-			login:     testutil.UserFreakbob.LoginConfig(),
+			login:     testutil.UserFreakbob.LoginByUsername(),
+			email:     testutil.UserFreakbob.Email,
 			fetchErr:  false,
 			verifyErr: nil,
 		},
 		{
 			name:      "Valid fetch by username 2 (sevenkevins)",
 			initQry:   testutil.UserSevenKevins.InsertQuery,
-			login:     testutil.UserSevenKevins.LoginConfig(),
+			login:     testutil.UserSevenKevins.LoginByUsername(),
+			email:     testutil.UserSevenKevins.Email,
 			fetchErr:  false,
 			verifyErr: nil,
 		},
 		{
 			name:      "Valid fetch by username 3 (mayapomodoro)",
 			initQry:   testutil.UserMaya.InsertQuery,
-			login:     testutil.UserMaya.LoginConfig(),
+			login:     testutil.UserMaya.LoginByUsername(),
+			email:     testutil.UserMaya.Email,
 			fetchErr:  false,
 			verifyErr: nil,
 		},
 		{
 			name:      "Valid fetch by username 4 (dariuswrites)",
 			initQry:   testutil.UserDarius.InsertQuery,
-			login:     testutil.UserDarius.LoginConfig(),
+			login:     testutil.UserDarius.LoginByUsername(),
+			email:     testutil.UserDarius.Email,
 			fetchErr:  false,
 			verifyErr: nil,
 		},
@@ -193,7 +198,7 @@ func TestfetchCryptByUsername(t *testing.T, dbI *testutil.DBInstance, dc *testut
 			name:    "No such user exists",
 			initQry: "",
 			login: db.LoginConfig{
-				Email:      "nonexistent@gmail.com",
+				Email:      "",
 				Username:   "nonexistent",
 				Password:   "areallygoodpassword001",
 				Student:    false,
@@ -206,7 +211,7 @@ func TestfetchCryptByUsername(t *testing.T, dbI *testutil.DBInstance, dc *testut
 			name:    "Empty username field",
 			initQry: "",
 			login: db.LoginConfig{
-				Email:      "emptyusername@gmail.com",
+				Email:      "",
 				Username:   "",
 				Password:   "areallygoodpassword001",
 				Student:    false,
@@ -241,11 +246,13 @@ func TestfetchCryptByUsername(t *testing.T, dbI *testutil.DBInstance, dc *testut
 				}
 			}
 
+			expected := tt.login
+			expected.Email = tt.email
 			ac, err := dbI.Queries.FetchCryptByUsername(tt.login.Username)
 			if err != nil && tt.fetchErr {
 			} else if err == nil && tt.fetchErr {
 				t.Fatalf("expected error fetching crypt by username, but got none")
-			} else if dc.VerifyCrypt(&ac, &tt.login) != tt.verifyErr {
+			} else if dc.VerifyCrypt(&ac, &expected) != tt.verifyErr {
 				t.Fatalf("fetched crypt does not match expected values")
 			}
 		})

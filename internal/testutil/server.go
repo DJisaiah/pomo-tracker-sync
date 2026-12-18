@@ -3,7 +3,8 @@ package testutil
 import "github.com/DJisaiah/pomotracker-sync/internal/db"
 
 type StubUserStore struct {
-	ErrResult error
+	AuthCryptResult db.AuthCrypt
+	ErrResult       error
 }
 
 func (s *StubUserStore) AddUser(username string, ac *db.AuthCrypt) error {
@@ -11,8 +12,7 @@ func (s *StubUserStore) AddUser(username string, ac *db.AuthCrypt) error {
 }
 
 func (s *StubUserStore) FetchCryptByEmail(eBI []byte) (db.AuthCrypt, error) {
-	//todo
-	return db.AuthCrypt{}, nil
+	return s.AuthCryptResult, s.ErrResult
 }
 
 func (s *StubUserStore) UpdateRefreshToken(ac *db.AuthCrypt, as *db.AuthSuccess) error {
@@ -20,8 +20,7 @@ func (s *StubUserStore) UpdateRefreshToken(ac *db.AuthCrypt, as *db.AuthSuccess)
 }
 
 func (s *StubUserStore) FetchCryptByUsername(u string) (db.AuthCrypt, error) {
-	// todo
-	return db.AuthCrypt{}, nil
+	return s.AuthCryptResult, s.ErrResult
 }
 
 func (q *StubUserStore) FetchCryptByRefreshToken(rt []byte) (db.AuthCrypt, error) {

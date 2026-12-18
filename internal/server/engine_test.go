@@ -339,12 +339,12 @@ func TestloginIntegration(t *testing.T, sa *serverActions, dbI *testutil.DBInsta
 			initQuery: "",
 			loginConfig: db.LoginConfig{
 				Email:      "nonexistent@gmail.com",
-				Username:   "nonexistent",
+				Username:   "",
 				Password:   "areallygoodpassword001",
 				Student:    false,
 				LeftHanded: false,
 			},
-			wantErr: db.ErrFailedToLogin,
+			wantErr: db.ErrEmailDoesNotExist,
 		},
 		{
 			name:      "Invalid login: empty email and username",
