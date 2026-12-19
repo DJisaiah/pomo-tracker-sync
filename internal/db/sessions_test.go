@@ -15,7 +15,7 @@ func TestSessions(t *testing.T) {
 	}
 	defer si.Terminate()
 
-	dc, err := testutil.NewDummyCrypt(aesMasterKey, hashMasterKey)
+	dc, err := testutil.NewDummyCrypt(testutil.ExampleAESMasterKey, testutil.ExampleHashMasterKey)
 	if err != nil {
 		t.Fatalf("failed to create dummy crypt: %v", err)
 	}

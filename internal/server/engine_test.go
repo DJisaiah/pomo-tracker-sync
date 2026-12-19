@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"encoding/hex"
 	"log"
 	"strings"
 	"testing"
@@ -12,9 +11,6 @@ import (
 	"github.com/DJisaiah/pomotracker-sync/internal/testutil"
 )
 
-const aesMasterKey string = "3f95e5b5d9afad22315af3fc4e235dad552af788d143d057ce4da22e202f48a5"
-const hashMasterKey string = "9f2c7a41e8b05d36a1c4f7e92b8d03a65c1e4f7b2a9d8036e5c1b4a7f2d90e83"
-
 func TestEngineIntegration(t *testing.T) {
 	log.Println("Starting engine integration tests...")
 	dbI, err := testutil.GetDBInstance()
@@ -23,19 +19,10 @@ func TestEngineIntegration(t *testing.T) {
 	}
 	defer dbI.Terminate()
 
-	amk, err := hex.DecodeString(aesMasterKey)
-	if err != nil {
-		t.Fatalf("Failed to decode aes master key for login integration test: %v", err)
-	}
-	hmk, err := hex.DecodeString(hashMasterKey)
-	if err != nil {
-		t.Fatalf("Failed to decode hash master key for login integration test: %v", err)
-	}
-
 	sa, err := loadServerCrypt(&config.Config{
 		DBurl:         dbI.DBurl,
-		AESMasterKey:  amk,
-		HMACMasterKey: hmk,
+		AESMasterKey:  testutil.ExampleAESMasterKeyBytes(),
+		HMACMasterKey: testutil.ExampleHashMasterKeyBytes(),
 		Queries:       dbI.Queries,
 	})
 	if err != nil {
@@ -70,7 +57,7 @@ func TestEngineIntegration(t *testing.T) {
 
 // NOTE: this test does rely on a method (FetchCryptByRefreshToken) from the db package (which itself is tested)
 func TestregisterIntegration(t *testing.T, sa *serverActions, dbI *testutil.DBInstance) {
-	cryptUtil, err := testutil.NewDummyCrypt(aesMasterKey, hashMasterKey)
+	cryptUtil, err := testutil.NewDummyCrypt(testutil.ExampleAESMasterKey, testutil.ExampleHashMasterKey)
 	if err != nil {
 		t.Fatalf("failed to create dummy crypt for register integration test: %v", err)
 	}

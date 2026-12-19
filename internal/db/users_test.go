@@ -8,9 +8,6 @@ import (
 	"github.com/DJisaiah/pomotracker-sync/internal/testutil"
 )
 
-const aesMasterKey string = "3f95e5b5d9afad22315af3fc4e235dad552af788d143d057ce4da22e202f48a5"
-const hashMasterKey string = "9f2c7a41e8b05d36a1c4f7e92b8d03a65c1e4f7b2a9d8036e5c1b4a7f2d90e83"
-
 func TestUsers(t *testing.T) {
 	si, err := testutil.GetDBInstance()
 	if err != nil {
@@ -18,7 +15,7 @@ func TestUsers(t *testing.T) {
 	}
 	defer si.Terminate()
 
-	dc, err := testutil.NewDummyCrypt(aesMasterKey, hashMasterKey)
+	dc, err := testutil.NewDummyCrypt(testutil.ExampleAESMasterKey, testutil.ExampleHashMasterKey)
 	if err != nil {
 		t.Fatalf("failed to create dummy crypt: %v", err)
 	}

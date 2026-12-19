@@ -1,6 +1,7 @@
 package server
 
 import (
+	"crypto/sha256"
 	"errors"
 	"log"
 	"strings"
@@ -134,11 +135,12 @@ func (sa *serverActions) registerUser(rc *db.RegisterConfig) ([32]byte, error) {
 		return [32]byte{}, err
 	}
 
-	return [32]byte(ac.HashedRefreshToken), nil
+	return ac.RefreshToken, nil
 }
 
 func (sa *serverActions) requestAccessToken(at *registerOrLoginResponse) (accessTokenPayload, error) {
-	ac, err := sa.queries.FetchCryptByRefreshToken(at.RefreshToken)
+	hTkn := sha256.Sum256(at.RefreshToken)
+	ac, err := sa.queries.FetchCryptByRefreshToken(hTkn[:])
 	if err != nil {
 		log.Printf("error fetching auth crypt by refresh token: %v", err)
 		return accessTokenPayload{}, db.ErrFailedToFetchCrypt

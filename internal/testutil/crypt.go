@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"hash"
 	"log"
 
@@ -17,6 +18,7 @@ import (
 )
 
 var (
+	ErrUsernameMismatch        = errors.New("Username mismatch")
 	ErrLeftHandedMismatch      = errors.New("Left handed mismatch")
 	ErrStudentMismatch         = errors.New("Student mismatch")
 	ErrEncryptedEmailTooShort  = errors.New("Encrypted email blob is too short")
@@ -25,6 +27,28 @@ var (
 	ErrPasswordMismatch        = errors.New("Password hash does not match the provided password")
 	ErrInvalidUUID             = errors.New("UUID is not valid")
 )
+
+// Example master keys for tests only.
+const (
+	ExampleAESMasterKey  = "3f95e5b5d9afad22315af3fc4e235dad552af788d143d057ce4da22e202f48a5"
+	ExampleHashMasterKey = "9f2c7a41e8b05d36a1c4f7e92b8d03a65c1e4f7b2a9d8036e5c1b4a7f2d90e83"
+)
+
+func ExampleAESMasterKeyBytes() []byte {
+	b, err := hex.DecodeString(ExampleAESMasterKey)
+	if err != nil {
+		panic(fmt.Sprintf("failed to decode example AES master key: %v", err))
+	}
+	return b
+}
+
+func ExampleHashMasterKeyBytes() []byte {
+	b, err := hex.DecodeString(ExampleHashMasterKey)
+	if err != nil {
+		panic(fmt.Sprintf("failed to decode example hash master key: %v", err))
+	}
+	return b
+}
 
 const (
 	aesgcmNonceSize = 12
@@ -131,6 +155,8 @@ func (dc *DummyCrypt) VerifyCrypt(ac *db.AuthCrypt, lc *db.LoginConfig) error {
 		return ErrLeftHandedMismatch
 	} else if lc.Student != ac.Student {
 		return ErrStudentMismatch
+	} else if lc.Username != "" && (lc.Username != ac.Username) {
+		return ErrUsernameMismatch
 	} else if err := dc.verifyEmail(ac.UUID, lc.Email, ac.EmailCipherTextBlob, ac.EmailBlindIndex); err != nil {
 		return err
 	} else if err := dc.verifyPassword(lc.Password, ac.PasswordHash, ac.PasswordSalt); err != nil {
